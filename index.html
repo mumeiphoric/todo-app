@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>todo app</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+    }
+
+    button {
+      margin-left: 5px;
+    }
+
+    input {
+      margin: 5px;
+    }
+  </style>
+
+</head>
+<body>
+
+<h3>login</h3>
+<input id="username" placeholder="username">
+<input id="password" type="password" placeholder="password">
+<button onclick="login()">login</button>
+
+<h3>todos</h3>
+<button onclick="logout()">logout</button>
+<input id="todoText" placeholder="new todo">
+<button onclick="addTodo()">add</button>
+
+<ul id="todoList"></ul>
+
+<script>
+let myToken = "";
+
+async function login() {
+  try {
+    const res = await fetch("http://localhost:3000/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        username: username.value,
+        password: password.value
+      })
+    });
+
+    const data = await res.json();
+    console.log(data);
+
+    if (data.token) {
+      myToken = data.token;
+      loadTodos();
+    
+      username.value = "";
+      password.value = "";
+    } else {
+         alert("login failed");
+    }
+
+  } catch (err) {
+    alert("error login");
+  }
+}
+
+async function addTodo() {
+
+  if (!todoText.value || todoText.value.trim() === "") {
+    alert("todo cannot be empty");
+    return;
+  }
+
+  await fetch("http://localhost:3000/todos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": myToken
+    },
+    body: JSON.stringify({
+      text: todoText.value
+    })
+  });
+
+  loadTodos();
+  todoText.value = "";
+}
+
+async function loadTodos() {
+  const res = await fetch("http://localhost:3000/todos", {
+    headers: {
+      "Authorization": myToken
+    }
+  });
+
+  const data = await res.json();
+
+  todoList.innerHTML = "";
+
+  data.forEach(t => {
+  const li = document.createElement("li");
+
+  const text = document.createElement("span");
+  text.innerText = t.text;
+
+  const editBtn = document.createElement("button");
+  editBtn.innerText = "edit";
+
+  editBtn.onclick = async () => {
+    const newText = prompt("edit todo:", t.text);
+
+    if (newText && newText.trim() !== "") {
+      await fetch(`http://localhost:3000/todos/${t.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": myToken
+        },
+        body: JSON.stringify({ text: newText })
+      });
+
+      loadTodos();
+    }
+  };
+
+  const delBtn = document.createElement("button");
+  delBtn.innerText = "x";
+  delBtn.onclick = () => deleteTodo(t.id);
+
+  li.appendChild(text);
+  li.appendChild(document.createTextNode(" "));
+  li.appendChild(editBtn);
+  li.appendChild(document.createTextNode(" "));
+  li.appendChild(delBtn);
+
+  todoList.appendChild(li);
+});
+}
+
+async function deleteTodo(id) {
+  await fetch(`http://localhost:3000/todos/${id}`, {
+    method: "DELETE",
+    headers: {
+      "Authorization": myToken
+    }
+  });
+
+  loadTodos();
+}
+
+function logout() {
+  myToken = "";
+  todoList.innerHTML = "";
+  alert("logged out");
+}
+
+</script>
+
+</body>
+</html>
