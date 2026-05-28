@@ -2,16 +2,25 @@ const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
+const path = require("path");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
+// Serve static files
+app.use(express.static(__dirname));
+
 const SECRET = "mysecret";
 
 let userData = [];
 let todosList = [];
+
+// Homepage route
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
 
 app.post("/register", async (req, res) => {
   try {
